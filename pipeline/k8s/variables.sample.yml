@@ -14,7 +14,7 @@ namespace: "stack-monitoring"
 
 # kubectl version used to run extra cmd. Using alpine/k8s image.
 # https://hub.docker.com/r/alpine/k8s/tags?page=1
-kubectl_version: "1.31.13"
+kubectl_version: "1.37.2"
 
 ## monitoring tools
 grafana_install: false

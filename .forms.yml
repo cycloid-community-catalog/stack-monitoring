@@ -1091,6 +1091,29 @@ use_cases:
                 type: string
                 default: grafana.local
 
+          - name: Grafana Gateway API
+            condition: $grafana_install == true
+            technologies: [terraform]
+            vars:
+              - name: "Gateway name"
+                description: "Expose Grafana with a Gateway API HTTPRoute attached to this Gateway instead of an Ingress. Leave empty to keep the Ingress. The Gateway API CRDs and a Gateway must exist in the cluster."
+                key: module.kube-prometheus.grafana_gateway_name
+                widget: simple_text
+                type: string
+                default: ""
+              - name: "Gateway namespace"
+                description: "Namespace of the Gateway (empty: same namespace as Grafana)."
+                key: module.kube-prometheus.grafana_gateway_namespace
+                widget: simple_text
+                type: string
+                default: ""
+              - name: "Gateway listener"
+                description: "Listener (sectionName) of the Gateway to attach to (empty: all listeners allowing the route)."
+                key: module.kube-prometheus.grafana_gateway_section_name
+                widget: simple_text
+                type: string
+                default: ""
+
           - name: Grafana Parameters
             condition: $grafana_install == true
             technologies: [terraform]

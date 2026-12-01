@@ -170,11 +170,25 @@ EOL
 
         nodeSelector = var.stack_monitoring_node_selector
 
+        # Exposure: Ingress by default, or a Gateway API HTTPRoute when
+        # grafana_gateway_name is set (the Ingress is then removed).
         ingress = {
-          enabled = var.grafana_install
+          enabled = var.grafana_install && var.grafana_gateway_name == ""
           hosts = [
             var.grafana_domain_name
           ]
+        }
+
+        route = {
+          main = {
+            enabled   = var.grafana_install && var.grafana_gateway_name != ""
+            hostnames = [var.grafana_domain_name]
+            parentRefs = [merge(
+              { name = var.grafana_gateway_name },
+              var.grafana_gateway_namespace != "" ? { namespace = var.grafana_gateway_namespace } : {},
+              var.grafana_gateway_section_name != "" ? { sectionName = var.grafana_gateway_section_name } : {},
+            )]
+          }
         }
 
         sidecar = {

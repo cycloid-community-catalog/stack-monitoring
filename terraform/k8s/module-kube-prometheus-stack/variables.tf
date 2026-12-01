@@ -85,6 +85,17 @@ variable "grafana_default_timezone" {
 variable "grafana_domain_name" {
   default = "grafana.local"
 }
+# Gateway API (HTTPRoute) exposure of Grafana instead of the Ingress.
+# Empty name = keep the Ingress.
+variable "grafana_gateway_name" {
+  default = ""
+}
+variable "grafana_gateway_namespace" {
+  default = ""
+}
+variable "grafana_gateway_section_name" {
+  default = ""
+}
 variable "grafana_cms_to_remove" {
   default = []
 }

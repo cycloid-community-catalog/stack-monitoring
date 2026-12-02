@@ -96,6 +96,27 @@ variable "grafana_gateway_namespace" {
 variable "grafana_gateway_section_name" {
   default = ""
 }
+# Gateway API (HTTPRoute) exposure of Prometheus instead of the Ingress, protected by
+# an OIDC SecurityPolicy (Envoy Gateway) instead of basic auth. Empty name = keep the Ingress.
+variable "prometheus_gateway_name" {
+  default = ""
+}
+variable "prometheus_gateway_namespace" {
+  default = ""
+}
+variable "prometheus_gateway_section_name" {
+  default = ""
+}
+variable "prometheus_gateway_oidc_issuer" {
+  default = "https://sso.cycloid.io/application/o/gateway/"
+}
+variable "prometheus_gateway_oidc_client_id" {
+  default = "gateway"
+}
+variable "prometheus_gateway_oidc_secret_name" {
+  description = "Secret holding the OIDC client secret (key client-secret), in the Prometheus namespace."
+  default     = "gateway-oidc-prod"
+}
 variable "grafana_cms_to_remove" {
   default = []
 }

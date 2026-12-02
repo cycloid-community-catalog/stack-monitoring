@@ -218,8 +218,11 @@ EOL
       prometheus = {
         enabled = var.prometheus_install
 
+        # Exposure: Ingress with basic auth by default, or a Gateway API HTTPRoute
+        # behind the authentik OIDC SecurityPolicy (prometheus-gateway.tf) when
+        # prometheus_gateway_name is set (the Ingress is then removed).
         ingress = {
-          enabled = var.prometheus_install
+          enabled = var.prometheus_install && var.prometheus_gateway_name == ""
           hosts = [
             var.prometheus_domain_name
           ]
@@ -230,7 +233,21 @@ EOL
           }
         }
 
+        route = {
+          main = {
+            enabled   = var.prometheus_install && var.prometheus_gateway_name != ""
+            hostnames = [var.prometheus_domain_name]
+            parentRefs = [merge(
+              { name = var.prometheus_gateway_name },
+              var.prometheus_gateway_namespace != "" ? { namespace = var.prometheus_gateway_namespace } : {},
+              var.prometheus_gateway_section_name != "" ? { sectionName = var.prometheus_gateway_section_name } : {},
+            )]
+          }
+        }
+
         prometheusSpec = {
+          # The chart derives it from the Ingress host; kept when the Ingress is off.
+          externalUrl                             = "http://${var.prometheus_domain_name}/"
           serviceMonitorSelectorNilUsesHelmValues = false
           # Prometheus data retention
           retention = var.enable_prometheus_persistence ? var.prometheus_data_retention : "10d"
@@ -293,6 +310,10 @@ resource "helm_release" "kube_prometheus_stack" {
       error_message = "alertmanager_receivers replaces alertmanager_config_receivers: empty the receivers credential field when the form field is used."
     }
   }
+
+  # The Prometheus OIDC gate exists before the chart creates the route it protects,
+  # so prometheus.<domain> is never served on the Gateway without sign-in.
+  depends_on = [kubernetes_manifest.prometheus_sso]
 
   name       = "kube-prometheus-stack"
   repository = "https://prometheus-community.github.io/helm-charts"

@@ -170,6 +170,23 @@ variable "alertmanager_data_retention" {
   default = "120h"
 }
 variable "alertmanager_users" {}
+variable "alertmanager_gateway_name" {
+  default = ""
+}
+variable "alertmanager_gateway_namespace" {
+  default = ""
+}
+variable "alertmanager_gateway_section_name" {
+  default = ""
+}
+variable "alertmanager_gateway_keep_ingress" {
+  description = "Keep the nginx Ingress next to the HTTPRoute (migration only: test the route, then set false to switch)."
+  default     = false
+}
+variable "alertmanager_gateway_extra_routes" {
+  description = "Names of other HTTPRoutes, in the Alertmanager namespace, protected by the same basic auth (e.g. extra hostnames)."
+  default     = []
+}
 
 
 locals {

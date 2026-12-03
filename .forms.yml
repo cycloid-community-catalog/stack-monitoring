@@ -1137,6 +1137,41 @@ use_cases:
                 type: string
                 default: ""
 
+          - name: Alertmanager Gateway API
+            condition: $alertmanager_install == true
+            technologies: [terraform]
+            vars:
+              - name: "Gateway name"
+                description: "Expose Alertmanager with a Gateway API HTTPRoute attached to this Gateway instead of an Ingress, behind an Envoy Gateway basic auth SecurityPolicy (same users and passwords). Leave empty to keep the Ingress. Needs Envoy Gateway."
+                key: module.kube-prometheus.alertmanager_gateway_name
+                widget: simple_text
+                type: string
+                default: ""
+              - name: "Gateway namespace"
+                description: "Namespace of the Gateway (empty: same namespace as Alertmanager)."
+                key: module.kube-prometheus.alertmanager_gateway_namespace
+                widget: simple_text
+                type: string
+                default: ""
+              - name: "Gateway listener"
+                description: "Listener (sectionName) of the Gateway to attach to (empty: all listeners allowing the route)."
+                key: module.kube-prometheus.alertmanager_gateway_section_name
+                widget: simple_text
+                type: string
+                default: ""
+              - name: "Keep the Ingress"
+                description: "Migration only: keep the nginx Ingress next to the HTTPRoute to test the route before the DNS record moves. Disable it to switch to the Gateway."
+                key: module.kube-prometheus.alertmanager_gateway_keep_ingress
+                widget: switch
+                type: boolean
+                default: false
+              - name: "Extra protected routes"
+                description: "Names of other HTTPRoutes in the Alertmanager namespace to protect with the same basic auth (e.g. extra hostnames created outside the stack)."
+                key: module.kube-prometheus.alertmanager_gateway_extra_routes
+                widget: text_area
+                type: array
+                default: []
+
           - name: Grafana Parameters
             condition: $grafana_install == true
             technologies: [terraform]

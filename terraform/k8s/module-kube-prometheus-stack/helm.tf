@@ -141,8 +141,13 @@ EOL
       # ALERTMANAGER
       alertmanager = {
         enabled = var.alertmanager_install
+        # Exposure: Ingress with nginx basic auth by default, or a Gateway API
+        # HTTPRoute behind an Envoy Gateway basic auth SecurityPolicy
+        # (alertmanager-gateway.tf) when alertmanager_gateway_name is set. The
+        # Ingress is then removed, unless alertmanager_gateway_keep_ingress is
+        # true (migration: test the route before external-dns moves the record).
         ingress = {
-          enabled = var.alertmanager_install
+          enabled = var.alertmanager_install && (var.alertmanager_gateway_name == "" || var.alertmanager_gateway_keep_ingress)
           hosts = [
             var.alertmanager_domain_name
           ]
@@ -152,6 +157,19 @@ EOL
             "nginx.ingress.kubernetes.io/auth-secret-type" = "auth-map"
           }
         }
+
+        route = {
+          main = {
+            enabled   = var.alertmanager_install && var.alertmanager_gateway_name != ""
+            hostnames = [var.alertmanager_domain_name]
+            parentRefs = [merge(
+              { name = var.alertmanager_gateway_name },
+              var.alertmanager_gateway_namespace != "" ? { namespace = var.alertmanager_gateway_namespace } : {},
+              var.alertmanager_gateway_section_name != "" ? { sectionName = var.alertmanager_gateway_section_name } : {},
+            )]
+          }
+        }
+
         # Prometheus data retention
         alertmanagerSpec = {
           retention = var.enable_alertmanager_persistence ? var.alertmanager_data_retention : "120h"
@@ -313,7 +331,8 @@ resource "helm_release" "kube_prometheus_stack" {
 
   # The Prometheus OIDC gate exists before the chart creates the route it protects,
   # so prometheus.<domain> is never served on the Gateway without sign-in.
-  depends_on = [kubernetes_manifest.prometheus_sso]
+  # The SecurityPolicies exist before the routes: a route is never exposed without its auth.
+  depends_on = [kubernetes_manifest.prometheus_sso, kubernetes_manifest.alertmanager_basic_auth]
 
   name       = "kube-prometheus-stack"
   repository = "https://prometheus-community.github.io/helm-charts"

@@ -129,6 +129,13 @@ variable "grafana_pvc_size" {
 variable "grafana_feature_toggles" {
   default = "ssoSettingsApi"
 }
+# true while moving Grafana from one OAuth provider to another (e.g. Google ->
+# authentik generic_oauth): existing users are matched by email instead of the
+# previous provider's user id, otherwise their login fails ("user already exists").
+variable "grafana_oauth_allow_insecure_email_lookup" {
+  type    = bool
+  default = false
+}
 variable "grafana_additional_datasources" {
   default = []
 }

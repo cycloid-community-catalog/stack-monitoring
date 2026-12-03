@@ -1181,6 +1181,12 @@ use_cases:
                 key: module.kube-prometheus.grafana_feature_toggles
                 widget: simple_text
                 type: string
+              - name: Grafana OAuth email lookup
+                description: "Match existing Grafana users by email at OAuth login (grafana.ini auth.oauth_allow_insecure_email_lookup). Needed when the SSO provider changes (e.g. Google -> authentik): without it, users created by the previous provider cannot log in."
+                key: module.kube-prometheus.grafana_oauth_allow_insecure_email_lookup
+                widget: switch
+                type: boolean
+                default: false
 
           - name: Grafana Oauth SSO
             condition: $grafana_install == true

@@ -114,6 +114,9 @@ EOL
         server = {
           root_url = "https://${var.grafana_domain_name}"
         }
+        auth = {
+          oauth_allow_insecure_email_lookup = var.grafana_oauth_allow_insecure_email_lookup
+        }
       }
       alerting = {
         # rules template can contains {{}}. This need to be escaped to avoid helm rendering it

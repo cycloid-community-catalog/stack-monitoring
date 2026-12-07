@@ -39,8 +39,44 @@ resource "kubernetes_secret" "alertmanager_basic_auth_gateway" {
   }
 }
 
+# Routes behind basic auth (machines: Prometheus servers sending alerts). With
+# alertmanager_gateway_sso, the main route (alertmanager_domain_name, for people)
+# moves to the OIDC policy below and only the extra routes keep basic auth.
+locals {
+  alertmanager_basic_auth_routes = concat(
+    var.alertmanager_gateway_sso ? [] : ["kube-prometheus-stack-alertmanager"],
+    var.alertmanager_gateway_extra_routes,
+  )
+}
+
+resource "kubernetes_manifest" "alertmanager_sso" {
+  count = local.alertmanager_gateway_enabled && var.alertmanager_gateway_sso ? 1 : 0
+
+  manifest = {
+    apiVersion = "gateway.envoyproxy.io/v1alpha1"
+    kind       = "SecurityPolicy"
+    metadata = {
+      name      = "kube-prometheus-stack-alertmanager-sso"
+      namespace = var.namespace
+    }
+    spec = {
+      targetRefs = [
+        { group = "gateway.networking.k8s.io", kind = "HTTPRoute", name = "kube-prometheus-stack-alertmanager" }
+      ]
+      oidc = {
+        provider     = { issuer = var.prometheus_gateway_oidc_issuer }
+        clientID     = var.prometheus_gateway_oidc_client_id
+        clientSecret = { name = var.prometheus_gateway_oidc_secret_name }
+        scopes       = ["openid", "email", "profile"]
+        # not /logout: would shadow an application page
+        logoutPath = "/oauth2/logout"
+      }
+    }
+  }
+}
+
 resource "kubernetes_manifest" "alertmanager_basic_auth" {
-  count = local.alertmanager_gateway_enabled ? 1 : 0
+  count = local.alertmanager_gateway_enabled && length(local.alertmanager_basic_auth_routes) > 0 ? 1 : 0
 
   manifest = {
     apiVersion = "gateway.envoyproxy.io/v1alpha1"
@@ -51,7 +87,7 @@ resource "kubernetes_manifest" "alertmanager_basic_auth" {
     }
     spec = {
       targetRefs = [
-        for name in concat(["kube-prometheus-stack-alertmanager"], var.alertmanager_gateway_extra_routes) :
+        for name in local.alertmanager_basic_auth_routes :
         { group = "gateway.networking.k8s.io", kind = "HTTPRoute", name = name }
       ]
       basicAuth = {
@@ -59,4 +95,9 @@ resource "kubernetes_manifest" "alertmanager_basic_auth" {
       }
     }
   }
+
+  # Switching to SSO: the OIDC policy exists before the main route leaves this one,
+  # so the route is never served without auth (Envoy Gateway keeps the older policy
+  # while both target it, then applies OIDC).
+  depends_on = [kubernetes_manifest.alertmanager_sso]
 }

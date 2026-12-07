@@ -190,6 +190,11 @@ variable "alertmanager_gateway_keep_ingress" {
   description = "Keep the nginx Ingress next to the HTTPRoute (migration only: test the route, then set false to switch)."
   default     = false
 }
+variable "alertmanager_gateway_sso" {
+  description = "Protect the main route (alertmanager_domain_name, for people) with the Gateway OIDC client (prometheus_gateway_oidc_*) instead of basic auth; the extra routes keep basic auth for Prometheus servers."
+  type        = bool
+  default     = false
+}
 variable "alertmanager_gateway_extra_routes" {
   description = "Names of other HTTPRoutes, in the Alertmanager namespace, protected by the same basic auth (e.g. extra hostnames)."
   default     = []

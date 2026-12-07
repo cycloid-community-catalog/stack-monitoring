@@ -335,7 +335,7 @@ resource "helm_release" "kube_prometheus_stack" {
   # The Prometheus OIDC gate exists before the chart creates the route it protects,
   # so prometheus.<domain> is never served on the Gateway without sign-in.
   # The SecurityPolicies exist before the routes: a route is never exposed without its auth.
-  depends_on = [kubernetes_manifest.prometheus_sso, kubernetes_manifest.alertmanager_basic_auth]
+  depends_on = [kubernetes_manifest.prometheus_sso, kubernetes_manifest.alertmanager_basic_auth, kubernetes_manifest.alertmanager_sso]
 
   name       = "kube-prometheus-stack"
   repository = "https://prometheus-community.github.io/helm-charts"

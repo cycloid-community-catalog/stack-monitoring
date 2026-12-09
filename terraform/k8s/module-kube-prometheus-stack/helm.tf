@@ -22,8 +22,9 @@ locals {
     customRules                  = var.prometheus_change_default_rules
     additionalPrometheusRulesMap = merge(var.prometheus_additional_rules, local.default_watchdog_rule_configured)
     prometheus = {
-      nodeSelector = var.stack_monitoring_node_selector
       prometheusSpec = {
+        # The Prometheus pod takes its node selector from prometheusSpec.
+        nodeSelector            = var.stack_monitoring_node_selector
         additionalScrapeConfigs = concat(var.prometheus_additional_scrape, var.prometheus_blackbox_scrape)
         alertingEndpoints       = var.alertmanager_use_external
         externalLabels          = local.alert_labels
@@ -47,7 +48,6 @@ locals {
 
   # alertmanager
   alertmanager_helm_vars = {
-    nodeSelector = var.stack_monitoring_node_selector
     alertmanager = {
       config = {
         route          = var.alertmanager_config_route
@@ -56,6 +56,8 @@ locals {
       }
       templateFiles = local.default_alertmanager_template
       alertmanagerSpec = {
+        # The Alertmanager pod takes its node selector from alertmanagerSpec.
+        nodeSelector = var.stack_monitoring_node_selector
         storage = var.enable_alertmanager_persistence ? {
           volumeClaimTemplate = {
             spec = {
@@ -287,6 +289,7 @@ EOL
       # https://github.com/kubernetes/kube-state-metrics/issues/1582
 
       kube-state-metrics = {
+        nodeSelector = var.stack_monitoring_node_selector
         metricAnnotationsAllowList = [
           "namespaces=[*]"
         ]
